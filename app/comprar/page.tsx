@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { calcularTotalCarrito, type ItemCarrito } from "@/lib/carrito-utils";
 import { procesarCompra } from "@/lib/servicios-api";
+import { obtenerSesionActual} from "@/lib/api-client";
 
 export default function ComprarPage() {
   const router = useRouter();
@@ -23,6 +24,23 @@ export default function ComprarPage() {
     } catch {
       setItems([]);
     }
+
+    useEffect(() => {
+    const sesion = obtenerSesionActual();
+    if (!sesion.autenticado) {
+      router.push("/iniciar-sesion");
+      return;
+    }
+
+    try {
+      const guardado: ItemCarrito[] = JSON.parse(
+        localStorage.getItem("cart") || "[]"
+      );
+      setItems(guardado);
+    } catch {
+      setItems([]);
+    }
+  }, [router]);
   }, []);
 
   const total = calcularTotalCarrito(items);

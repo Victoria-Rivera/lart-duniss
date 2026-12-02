@@ -1,127 +1,150 @@
 import { apiFetch, guardarSesion } from "./api-client";
 
-export interface ProductoFrontend {
-  id: number;
-  nombre: string;
-  categoria: string;
-  descripcion: string;
-  imagen: string;
-  precio_descuento: number;
-  precio_nuevo: number;
-  stock: number;
-}
-
-interface ProductoBackend {
-  id: number;
-  nombre?: string;
-  name?: string;
-  categoria?: string;
-  descripcion?: string;
-  imagen?: string;
-  precio?: number;
-  precio_nuevo?: number;
-  precioDescuento?: number;
-  stock?: number;
-}
-
-function mapearProducto(p: ProductoBackend): ProductoFrontend {
-  const precio = p.precio_nuevo ?? p.precio ?? 0;
-  return {
-    id: p.id,
-    nombre: p.nombre ?? p.name ?? "Producto Artesanal",
-    categoria: p.categoria ?? "Repostería",
-    descripcion: p.descripcion ?? "Preparación artesanal de Lart_duniss.",
-    imagen: p.imagen || `/assets/img/Pasteleria_${((p.id - 1) % 9) + 1}.jpg`,
-    precio_descuento: p.precioDescuento ?? precio,
-    precio_nuevo: precio,
-    stock: p.stock ?? 10,
-  };
-}
-
-// 1. Autenticación (rutas abiertas en el Gateway)
-export async function loginUsuario(credenciales: {
+export interface CredencialesLogin {
   username?: string;
   email?: string;
   password: string;
-}) {
-  const data = await apiFetch<{
-    token?: string;
-    jwt?: string;
-    accessToken?: string;
-    usuario?: Record<string, unknown>;
-  }>(
+}
+
+export interface DatosRegistro {
+  username: string;
+  email: string;
+  password: string;
+  roles?: string[];
+}
+
+export interface RespuestaLogin {
+  token?: string;
+  jwt?: string;
+  accessToken?: string;
+  mensaje?: string;
+  usuario?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+export interface ProductoFrontend {
+  id: number | string;
+  nombre: string;
+  descripcion: string;
+  categoria: string;
+  precio_nuevo: number;
+  stock: number;
+  imagen: string;
+}
+
+export async function registrarUsuario(datos: DatosRegistro) {
+  const payloadBackend = {
+    nombreUsuario: datos.username.trim(),
+    correo: datos.email.trim(),
+    clave: datos.password,
+    roles: datos.roles ?? ["CLIENTE"],
+  };
+
+  return apiFetch<Record<string, unknown>>(
+    "/api/v1/usuarios/registrar",
+    {
+      method: "POST",
+      body: JSON.stringify(payloadBackend),
+    },
+    false
+  );
+}
+
+export async function loginUsuario(credenciales: CredencialesLogin) {
+  const identificador = (credenciales.username ?? credenciales.email ?? "").trim();
+
+  const payloadBackend = {
+    nombreUsuario: identificador,
+    correo: identificador,
+    clave: credenciales.password,
+  };
+
+  const data = await apiFetch<RespuestaLogin>(
     "/api/v1/usuarios/login",
     {
       method: "POST",
-      body: JSON.stringify(credenciales),
+      body: JSON.stringify(payloadBackend),
     },
     false
   );
 
-  const token = data.token ?? data.jwt ?? data.accessToken;
+  const token =
+    (typeof data.token === "string" && data.token.trim()) ||
+    (typeof data.jwt === "string" && data.jwt.trim()) ||
+    (typeof data.accessToken === "string" && data.accessToken.trim()) ||
+    (typeof data.mensaje === "string" && data.mensaje.trim()) ||
+    undefined;
+
   if (!token) {
     throw new Error("El servidor no devolvió un token JWT válido.");
   }
 
   guardarSesion(token, data.usuario);
-  return data;
+  return { token, data };
 }
 
-export async function registrarUsuario(datos: {
-  username: string;
-  email: string;
-  password: string;
-  rol?: string;
-}) {
-  return apiFetch(
-    "/api/v1/usuarios/registrar",
-    {
-      method: "POST",
-      body: JSON.stringify(datos),
-    },
-    false
-  );
+function normalizarProducto(item: Record<string, unknown>, idx: number): ProductoFrontend {
+  const categoriaRaw = item.categoria;
+  let categoriaNombre = "Repostería";
+  if (typeof categoriaRaw === "string" && categoriaRaw.trim()) {
+    categoriaNombre = categoriaRaw;
+  } else if (categoriaRaw && typeof categoriaRaw === "object") {
+    const catObj = categoriaRaw as Record<string, unknown>;
+    categoriaNombre = String(catObj.nombre ?? catObj.titulo ?? "Repostería");
+  }
+
+  const precioRaw =
+    item.precio ?? item.precio_nuevo ?? item.precioNuevo ?? item.price ?? 0;
+  const stockRaw =
+    item.stock ?? item.cantidad_disponible ?? item.cantidad ?? 0;
+
+  return {
+    id: (item.id as number | string) ?? idx + 1,
+    nombre: String(item.nombre ?? item.titulo ?? item.name ?? "Producto"),
+    descripcion: String(
+      item.descripcion ?? item.description ?? "Producto artesanal L'Art Duniss"
+    ),
+    categoria: categoriaNombre,
+    precio_nuevo: Number(precioRaw) || 0,
+    stock: Number(stockRaw) || 0,
+    imagen: String(
+      item.imagen ??
+        item.imagenUrl ??
+        item.imagen_url ??
+        item.urlImagen ??
+        "https://placehold.co/600x400/fff5f8/b02a65?text=L'Art+Duniss"
+    ),
+  };
 }
 
-// 2. Productos (envía JWT automáticamente via apiFetch)
 export async function obtenerProductos(): Promise<ProductoFrontend[]> {
-  const lista = await apiFetch<ProductoBackend[]>("/api/v1/productos");
-  return lista.map(mapearProducto);
-}
+  const data = await apiFetch<
+    | Record<string, unknown>[]
+    | {
+        content?: Record<string, unknown>[];
+        productos?: Record<string, unknown>[];
+        _embedded?: Record<string, Record<string, unknown>[]>;
+      }
+  >("/api/v1/productos", { method: "GET" }, true);
 
-export async function obtenerProductoPorId(
-  id: string | number
-): Promise<ProductoFrontend> {
-  const item = await apiFetch<ProductoBackend>(`/api/v1/productos/${id}`);
-  return mapearProducto(item);
-}
+  let lista: Record<string, unknown>[] = [];
 
-// 3. Compra: Pedido + Pago
-export async function procesarCompra(datosCompra: {
-  clienteId?: number;
-  total: number;
-  metodoPago: string;
-  items: { productoId: number; cantidad: number; precioUnitario: number }[];
-}) {
-  const pedido = await apiFetch<{ id: number }>("/api/v1/pedidos", {
-    method: "POST",
-    body: JSON.stringify({
-      clienteId: datosCompra.clienteId ?? 1,
-      total: datosCompra.total,
-      estado: "PENDIENTE",
-      detalles: datosCompra.items,
-    }),
-  });
+  if (Array.isArray(data)) {
+    lista = data;
+  } else if (data && typeof data === "object") {
+    if (Array.isArray(data.content)) {
+      lista = data.content;
+    } else if (Array.isArray(data.productos)) {
+      lista = data.productos;
+    } else if (data._embedded && typeof data._embedded === "object") {
+      const primerGrupo = Object.values(data._embedded).find((val) =>
+        Array.isArray(val)
+      );
+      if (Array.isArray(primerGrupo)) {
+        lista = primerGrupo;
+      }
+    }
+  }
 
-  const pago = await apiFetch("/api/v1/pagos", {
-    method: "POST",
-    body: JSON.stringify({
-      pedidoId: pedido.id,
-      monto: datosCompra.total,
-      metodoPago: datosCompra.metodoPago,
-      estado: "APROBADO",
-    }),
-  });
-
-  return { pedido, pago };
+  return lista.map((item, idx) => normalizarProducto(item, idx));
 }
