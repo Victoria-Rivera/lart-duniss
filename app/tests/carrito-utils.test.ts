@@ -1,10 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   agregarProductoAlCarrito,
   calcularTotalCarrito,
   type ItemCarrito,
-} from "./carrito-utils";
-
+} from "../../lib/carrito-utils";
 describe("Lógica del carrito de compras", () => {
   let store: Record<string, string>;
 
@@ -22,6 +21,10 @@ describe("Lógica del carrito de compras", () => {
         store = {};
       }),
     });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it("calcula el total sumando precio por cantidad", () => {
@@ -47,6 +50,22 @@ describe("Lógica del carrito de compras", () => {
     expect(carrito).toHaveLength(1);
     expect(carrito[0].quantity).toBe(1);
     expect(localStorage.setItem).toHaveBeenCalledTimes(1);
+  });
+
+  it("incrementa la cantidad si el producto ya existe y hay stock disponible", () => {
+    const inicial: ItemCarrito[] = [
+      { id: 1, nombre: "Galletas", precio_nuevo: 4200, stock: 4, quantity: 1 },
+    ];
+
+    const { carrito, error } = agregarProductoAlCarrito(inicial, {
+      id: 1,
+      nombre: "Galletas",
+      precio_nuevo: 4200,
+      stock: 4,
+    });
+
+    expect(error).toBeUndefined();
+    expect(carrito[0].quantity).toBe(2);
   });
 
   it("bloquea superar el stock disponible", () => {
