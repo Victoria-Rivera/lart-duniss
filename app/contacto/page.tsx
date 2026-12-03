@@ -5,9 +5,10 @@ import Link from "next/link";
 import { apiFetch } from "@/lib/api-client";
 
 export default function ContactoPage() {
-  const [nombre, setNombre] = useState("");
-  const [comentario, setComentario] = useState("");
+  const [productoId, setProductoId] = useState(1);
+  const [clienteId, setClienteId] = useState(1);
   const [calificacion, setCalificacion] = useState(5);
+  const [comentario, setComentario] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [mensajeOk, setMensajeOk] = useState("");
   const [error, setError] = useState("");
@@ -22,13 +23,13 @@ export default function ContactoPage() {
       await apiFetch("/api/v1/opiniones", {
         method: "POST",
         body: JSON.stringify({
-          autor: nombre,
-          comentario,
-          calificacion,
+          productoId: Number(productoId),
+          clienteId: Number(clienteId),
+          calificacion: Number(calificacion),
+          comentario: comentario.trim(),
         }),
       });
-      setMensajeOk("¡Gracias por escribirnos! Tu mensaje fue enviado.");
-      setNombre("");
+      setMensajeOk("¡Gracias por escribirnos! Tu opinión fue registrada.");
       setComentario("");
       setCalificacion(5);
     } catch (err) {
@@ -44,13 +45,19 @@ export default function ContactoPage() {
 
   return (
     <div
-      style={{ backgroundColor: "#fff5f8", minHeight: "100vh" }}
+      style={{ backgroundColor: "#fff5f8", minHeight: "100%" }}
       className="py-5"
     >
       <div className="container" style={{ maxWidth: "600px" }}>
         <div
-          className="card p-4 shadow-sm border-0"
-          style={{ borderRadius: "15px" }}
+          className="card p-4 card-producto"
+          style={{
+            backgroundColor: "#ffffff",
+            border: "1px solid #f8d7da",
+            boxShadow: "0 4px 12px rgba(214, 51, 132, 0.08)",
+            borderRadius: "15px",
+            cursor: "default",
+          }}
         >
           <h2 className="fw-bold mb-3" style={{ color: "#b02a65" }}>
             Contacto y Opiniones
@@ -76,15 +83,29 @@ export default function ContactoPage() {
           )}
 
           <form onSubmit={handleSubmit}>
-            <div className="mb-3">
-              <label className="form-label fw-semibold">Tu Nombre</label>
-              <input
-                type="text"
-                className="form-control"
-                value={nombre}
-                onChange={(e) => setNombre(e.target.value)}
-                required
-              />
+            <div className="row g-3 mb-3">
+              <div className="col-sm-6">
+                <label className="form-label fw-semibold">ID Producto</label>
+                <input
+                  type="number"
+                  min={1}
+                  className="form-control"
+                  value={productoId}
+                  onChange={(e) => setProductoId(Number(e.target.value))}
+                  required
+                />
+              </div>
+              <div className="col-sm-6">
+                <label className="form-label fw-semibold">ID Cliente</label>
+                <input
+                  type="number"
+                  min={1}
+                  className="form-control"
+                  value={clienteId}
+                  onChange={(e) => setClienteId(Number(e.target.value))}
+                  required
+                />
+              </div>
             </div>
 
             <div className="mb-3">
@@ -106,6 +127,7 @@ export default function ContactoPage() {
               <label className="form-label fw-semibold">Mensaje / Opinión</label>
               <textarea
                 rows={4}
+                maxLength={500}
                 className="form-control"
                 value={comentario}
                 onChange={(e) => setComentario(e.target.value)}

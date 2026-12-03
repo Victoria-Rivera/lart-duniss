@@ -8,6 +8,9 @@ import {
   type ItemCarrito,
 } from "@/lib/carrito-utils";
 
+const tieneDescuento = (p: ProductoFrontend) =>
+  typeof p.precio_descuento === "number" && p.precio_descuento > p.precio_nuevo;
+
 export default function OfertasPage() {
   const [productos, setProductos] = useState<ProductoFrontend[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -17,9 +20,7 @@ export default function OfertasPage() {
   useEffect(() => {
     obtenerProductos()
       .then((lista) => {
-        const enOferta = lista.filter(
-          (p) => p.precio_descuento > p.precio_nuevo
-        );
+        const enOferta = lista.filter(tieneDescuento);
         setProductos(enOferta.length > 0 ? enOferta : lista);
       })
       .catch((err) =>
@@ -58,7 +59,7 @@ export default function OfertasPage() {
   };
 
   return (
-    <div style={{ backgroundColor: "#fff5f8", minHeight: "100vh" }}>
+    <div style={{ backgroundColor: "#fff5f8", minHeight: "100%" }}>
       <div className="container py-5">
         <div className="d-flex justify-content-between align-items-center mb-4">
           <h2 className="fw-bold mb-0" style={{ color: "#b02a65" }}>
@@ -96,8 +97,13 @@ export default function OfertasPage() {
             {productos.map((producto) => (
               <div className="col-md-4" key={producto.id}>
                 <div
-                  className="card h-100 shadow-sm border-0"
-                  style={{ borderRadius: "15px" }}
+                  className="card h-100 card-producto"
+                  style={{
+                    backgroundColor: "#ffffff",
+                    border: "1px solid #f8d7da",
+                    boxShadow: "0 4px 10px rgba(214, 51, 132, 0.06)",
+                    borderRadius: "15px",
+                  }}
                 >
                   <img
                     src={producto.imagen}
@@ -124,9 +130,9 @@ export default function OfertasPage() {
                     </div>
 
                     <div>
-                      {producto.precio_descuento > producto.precio_nuevo && (
+                      {tieneDescuento(producto) && (
                         <div className="text-muted text-decoration-line-through small">
-                          ${producto.precio_descuento.toLocaleString("es-CL")}
+                          ${producto.precio_descuento!.toLocaleString("es-CL")}
                         </div>
                       )}
                       <div

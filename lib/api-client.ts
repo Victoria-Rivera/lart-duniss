@@ -3,7 +3,8 @@ const API_BASE_URL =
 
 export function guardarSesion(token: string, usuario?: Record<string, unknown>) {
   if (typeof window === "undefined") return;
-  localStorage.setItem("token", token);
+  const tokenLimpio = token.replace(/^Bearer\s+/i, "").replace(/^"|"$/g, "").trim();
+  localStorage.setItem("token", tokenLimpio);
   if (usuario) {
     localStorage.setItem("usuario", JSON.stringify(usuario));
   }
@@ -11,7 +12,10 @@ export function guardarSesion(token: string, usuario?: Record<string, unknown>) 
 
 export function obtenerToken(): string | null {
   if (typeof window === "undefined") return null;
-  return localStorage.getItem("token");
+  const raw = localStorage.getItem("token");
+  if (!raw) return null;
+  const limpio = raw.replace(/^Bearer\s+/i, "").replace(/^"|"$/g, "").trim();
+  return limpio || null;
 }
 
 export async function apiFetch<T>(
@@ -31,10 +35,19 @@ export async function apiFetch<T>(
     }
   }
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      ...options,
+      headers,
+    });
+  } catch (err) {
+    throw new Error(
+      err instanceof Error
+        ? `Error de red o CORS al conectar con ${API_BASE_URL}${endpoint}: ${err.message}`
+        : "Error de red o CORS al conectar con el servidor."
+    );
+  }
 
   const rawText = await response.text();
 
@@ -80,7 +93,7 @@ export function obtenerSesionActual(): SesionActiva {
     return { autenticado: false, username: "", rol: "" };
   }
 
-  const token = localStorage.getItem("token");
+  const token = obtenerToken();
   if (!token) {
     return { autenticado: false, username: "", rol: "" };
   }

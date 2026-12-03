@@ -11,6 +11,10 @@ export default function ComprarErrorPage() {
     if (guardado) {
       setDetalleError(guardado);
       localStorage.removeItem("ultimoErrorCompra");
+    } else {
+      setDetalleError(
+        "No se recibió un mensaje específico del servidor. Verifica que tu sesión esté activa y que el backend esté respondiendo."
+      );
     }
   }, []);
 
@@ -21,8 +25,14 @@ export default function ComprarErrorPage() {
     >
       <div className="container" style={{ maxWidth: "560px" }}>
         <div
-          className="card p-5 text-center shadow-sm border-0"
-          style={{ borderRadius: "15px" }}
+          className="card p-5 text-center card-producto"
+          style={{
+            backgroundColor: "#ffffff",
+            border: "1px solid #f8d7da",
+            boxShadow: "0 4px 12px rgba(214, 51, 132, 0.08)",
+            borderRadius: "15px",
+            cursor: "default",
+          }}
         >
           <h2 className="fw-bold text-danger mb-3">
             No se pudo completar la compra
@@ -33,7 +43,7 @@ export default function ComprarErrorPage() {
           </p>
           {detalleError && (
             <div className="alert alert-danger small text-start mb-4">
-              {detalleError}
+              <strong>Detalle:</strong> {detalleError}
             </div>
           )}
           <div className="d-flex flex-wrap justify-content-center gap-2">

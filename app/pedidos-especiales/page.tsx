@@ -20,15 +20,16 @@ export default function PedidosEspecialesPage() {
     setMensajeOk("");
     setEnviando(true);
 
-    const resumenMensaje = `[Pedido Especial - ${tipoEvento}] Cliente: ${nombreCliente} (${correo}) | Fecha: ${fechaEntrega} | Detalle: ${detallePedido}`;
+    const resumenMensaje = `[Pedido Especial - ${tipoEvento}] Cliente: ${nombreCliente} (${correo}) | Fecha entrega: ${fechaEntrega} | Detalle: ${detallePedido}`;
 
     try {
       await apiFetch("/api/v1/notificaciones", {
         method: "POST",
         body: JSON.stringify({
-          destinatario: correo,
-          asunto: `Pedido Especial: ${tipoEvento}`,
+          destinatario: correo.trim(),
+          tipo: "Pedido Especial",
           mensaje: resumenMensaje,
+          fechaEnvio: new Date().toISOString().slice(0, 19),
         }),
       });
 
@@ -53,13 +54,19 @@ export default function PedidosEspecialesPage() {
 
   return (
     <div
-      style={{ backgroundColor: "#fff5f8", minHeight: "100vh" }}
+      style={{ backgroundColor: "#fff5f8", minHeight: "100%" }}
       className="py-5"
     >
       <div className="container" style={{ maxWidth: "650px" }}>
         <div
-          className="card p-4 shadow-sm border-0"
-          style={{ borderRadius: "15px" }}
+          className="card p-4 card-producto"
+          style={{
+            backgroundColor: "#ffffff",
+            border: "1px solid #f8d7da",
+            boxShadow: "0 4px 12px rgba(214, 51, 132, 0.08)",
+            borderRadius: "15px",
+            cursor: "default",
+          }}
         >
           <h2 className="fw-bold mb-2" style={{ color: "#b02a65" }}>
             Pedidos Especiales y Eventos

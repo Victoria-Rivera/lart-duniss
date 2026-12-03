@@ -153,123 +153,9 @@ export default function HomePage() {
   const slideActual = slidesCarousel[slideActivo];
 
   return (
-    <div style={{ backgroundColor: "#fff5f8", minHeight: "100vh" }}>
-      {/* Navbar Superior */}
-      <nav
-        className="navbar navbar-expand-lg"
-        style={{
-          backgroundColor: "#ffa6ef",
-          boxShadow: "0 2px 8px rgba(214, 51, 132, 0.08)",
-        }}
-      >
-        <div className="container-fluid">
-          <Link className="navbar-brand d-flex align-items-center" href="/">
-            <img
-              src="/assets/img/Banner.jpg"
-              alt="Logo Lart_duniss"
-              width={40}
-              height={40}
-              className="d-inline-block align-text-top rounded-circle me-2 object-fit-cover"
-            />
-            <strong style={{ color: "#b02a65" }}>Lart_duniss</strong>
-          </Link>
-
-          <div
-            className="collapse navbar-collapse justify-content-center"
-            id="navbarTopContent"
-          >
-            <form
-              className="d-flex"
-              role="search"
-              onSubmit={(e) => e.preventDefault()}
-            >
-              <input
-                className="form-control me-2"
-                type="search"
-                placeholder="Buscar delicias..."
-                aria-label="Buscar"
-              />
-              <button className="btn btn-outline-danger" type="submit">
-                Buscar
-              </button>
-            </form>
-          </div>
-
-          <div className="d-flex align-items-center">
-            <Link href="/iniciar-sesion" className="btn btn-outline-danger ms-2">
-              Iniciar Sesión
-            </Link>
-            <Link
-              href="/crear-sesion"
-              className="btn btn-danger ms-2"
-              style={{ backgroundColor: "#e83e8c", borderColor: "#e83e8c" }}
-            >
-              Crear Cuenta
-            </Link>
-          </div>
-        </div>
-      </nav>
-
-      {/* Navbar Inferior */}
-      <nav
-        className="navbar navbar-expand-lg d-none d-lg-block border-top"
-        style={{ backgroundColor: "#ffa6ef" }}
-      >
-        <div className="container-fluid">
-          <div
-            className="collapse navbar-collapse justify-content-center"
-            id="navbarBottomContent"
-          >
-            <ul className="navbar-nav align-items-center">
-              <li className="nav-item">
-                <Link className="nav-link active text-danger fw-bold" href="/">
-                  Home
-                </Link>
-              </li>
-              <li className="nav-item">
-                <Link className="nav-link" href="/categorias">
-                  Categorías
-                </Link>
-              </li>
-              <li className="nav-item">
-                <Link className="nav-link" href="/ofertas">
-                  Ofertas
-                </Link>
-              </li>
-              <li className="nav-item">
-                <Link className="nav-link" href="/nosotros">
-                  Nosotros
-                </Link>
-              </li>
-              <li className="nav-item">
-                <Link className="nav-link" href="/blog">
-                  Blog
-                </Link>
-              </li>
-              <li className="nav-item">
-                <Link className="nav-link" href="/contacto">
-                  Contacto
-                </Link>
-              </li>
-              <li className="nav-item">
-                <Link className="nav-link" href="/pedidos-especiales">
-                  Pedidos Especiales
-                </Link>
-              </li>
-              <li className="nav-item">
-                <Link className="btn btn-success ms-5" href="/carrito">
-                  <strong>
-                    <i className="bi bi-cart4"></i> Carrito
-                  </strong>
-                </Link>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </nav>
-
+    <div style={{ backgroundColor: "#fff5f8", minHeight: "100%" }}>
       {/* Carrusel */}
-      <div className="container my-4">
+      <div className="container py-4">
         <div
           id="carouselWeb"
           className="carousel slide shadow-sm rounded overflow-hidden position-relative"
@@ -333,10 +219,18 @@ export default function HomePage() {
           <div className="row g-4">
             {especialidades.map((esp) => (
               <div className="col-md-4" key={esp.id}>
-                <div className="card h-100">
+                <div
+                  className="card h-100"
+                  style={{
+                    backgroundColor: "#ffffff",
+                    border: "1px solid #f8d7da",
+                    boxShadow: "0 4px 10px rgba(0, 0, 0, 0.04)",
+                    borderRadius: "15px",
+                  }}
+                >
                   <img
                     src={esp.imagen}
-                    className="card-img-top"
+                    className="card-img-top rounded-top"
                     alt={esp.nombre}
                     style={{ height: "180px", objectFit: "cover" }}
                   />
@@ -442,22 +336,6 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="bg-dark text-light text-center py-3 mt-5">
-        <div className="container-fluid mb-2">
-          <iframe
-            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d795.8652023171296!2d-70.6151711566251!3d-33.4328796238235!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x9662c586497835ad%3A0xa929ba68e1ac6051!2sDuoc%20UC%20Casa%20Central!5e1!3m2!1ses!2scl!4v1722850059541!5m2!1ses!2scl"
-            width="100%"
-            height="250px"
-            style={{ border: 0 }}
-            allowFullScreen
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-          />
-        </div>
-        <p className="mb-0">&copy; 2026 Lart_duniss - Repostería Artesanal</p>
-      </footer>
     </div>
   );
 }

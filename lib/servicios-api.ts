@@ -27,9 +27,24 @@ export interface ProductoFrontend {
   nombre: string;
   descripcion: string;
   categoria: string;
+  precio_descuento?: number;
   precio_nuevo: number;
   stock: number;
   imagen: string;
+}
+
+export interface ItemCompraRequest {
+  productoId: number | string;
+  cantidad: number;
+  precioUnitario?: number;
+}
+
+export interface PayloadCompra {
+  items: ItemCompraRequest[];
+  total?: number;
+  metodoPago?: string;
+  pedidoId?: number;
+  montoPagado?: number;
 }
 
 export async function registrarUsuario(datos: DatosRegistro) {
@@ -84,13 +99,55 @@ export async function loginUsuario(credenciales: CredencialesLogin) {
 }
 
 function normalizarProducto(item: Record<string, unknown>, idx: number): ProductoFrontend {
+  const nombreRaw = String(item.nombre ?? item.titulo ?? item.name ?? "Producto");
+  const nombreLower = nombreRaw.toLowerCase();
+
+  const imagenesBase = [
+    "/assets/img/Pasteleria_1.jpg",
+    "/assets/img/Pasteleria_2.jpg",
+    "/assets/img/Pasteleria_3.jpg",
+    "/assets/img/Pasteleria_4.jpg",
+  ];
+
+  let imagenAsignada = imagenesBase[idx % imagenesBase.length];
+  let categoriaAsignada = "Repostería";
+  let descripcionAsignada = String(
+    item.descripcion ?? item.description ?? "Producto artesanal L'Art Duniss"
+  );
+
+  if (nombreLower.includes("galleta") || nombreLower.includes("tres leches")) {
+    imagenAsignada = "/assets/img/Pasteleria_1.jpg";
+    categoriaAsignada = "Galletas";
+    if (!item.descripcion) {
+      descripcionAsignada = "Crujientes, con chispas de chocolate y decoradas a mano.";
+    }
+  } else if (nombreLower.includes("pops") || nombreLower.includes("brownie")) {
+    imagenAsignada = "/assets/img/Pasteleria_2.jpg";
+    categoriaAsignada = "Cake Popsicles";
+    if (!item.descripcion) {
+      descripcionAsignada = "Paletas de pastel cubiertas con chocolate.";
+    }
+  } else if (nombreLower.includes("cupcake") || nombreLower.includes("cheesecake")) {
+    imagenAsignada = "/assets/img/Pasteleria_3.jpg";
+    categoriaAsignada = "Cupcakes";
+    if (!item.descripcion) {
+      descripcionAsignada = "Esponjosos pastelitos con frosting artesanal.";
+    }
+  } else if (nombreLower.includes("box") || nombreLower.includes("surtido")) {
+    imagenAsignada = "/assets/img/Pasteleria_4.jpg";
+    categoriaAsignada = "Galletas";
+    if (!item.descripcion) {
+      descripcionAsignada = "Selección especial para compartir.";
+    }
+  }
+
   const categoriaRaw = item.categoria;
-  let categoriaNombre = "Repostería";
-  if (typeof categoriaRaw === "string" && categoriaRaw.trim()) {
-    categoriaNombre = categoriaRaw;
+  if (typeof categoriaRaw === "string" && categoriaRaw.trim() && categoriaRaw !== "Repostería") {
+    categoriaAsignada = categoriaRaw;
   } else if (categoriaRaw && typeof categoriaRaw === "object") {
     const catObj = categoriaRaw as Record<string, unknown>;
-    categoriaNombre = String(catObj.nombre ?? catObj.titulo ?? "Repostería");
+    const catNombre = String(catObj.nombre ?? catObj.titulo ?? "").trim();
+    if (catNombre) categoriaAsignada = catNombre;
   }
 
   const precioRaw =
@@ -98,22 +155,26 @@ function normalizarProducto(item: Record<string, unknown>, idx: number): Product
   const stockRaw =
     item.stock ?? item.cantidad_disponible ?? item.cantidad ?? 0;
 
+  const imagenBackend = String(
+    item.imagen ?? item.imagenUrl ?? item.imagen_url ?? item.urlImagen ?? ""
+  ).trim();
+
+  const imagenFinal =
+    imagenBackend && !imagenBackend.includes("placehold.co")
+      ? imagenBackend
+      : imagenAsignada;
+
+  const precioFinal = Number(precioRaw) || 0;
+
   return {
     id: (item.id as number | string) ?? idx + 1,
-    nombre: String(item.nombre ?? item.titulo ?? item.name ?? "Producto"),
-    descripcion: String(
-      item.descripcion ?? item.description ?? "Producto artesanal L'Art Duniss"
-    ),
-    categoria: categoriaNombre,
-    precio_nuevo: Number(precioRaw) || 0,
+    nombre: nombreRaw,
+    descripcion: descripcionAsignada,
+    categoria: categoriaAsignada,
+    precio_descuento: precioFinal > 0 ? Math.round(precioFinal * 1.2) : undefined,
+    precio_nuevo: precioFinal,
     stock: Number(stockRaw) || 0,
-    imagen: String(
-      item.imagen ??
-        item.imagenUrl ??
-        item.imagen_url ??
-        item.urlImagen ??
-        "https://placehold.co/600x400/fff5f8/b02a65?text=L'Art+Duniss"
-    ),
+    imagen: imagenFinal,
   };
 }
 
@@ -147,4 +208,71 @@ export async function obtenerProductos(): Promise<ProductoFrontend[]> {
   }
 
   return lista.map((item, idx) => normalizarProducto(item, idx));
+}
+
+export async function obtenerProductoPorId(
+  id: number | string
+): Promise<ProductoFrontend> {
+  const data = await apiFetch<Record<string, unknown>>(
+    `/api/v1/productos/${id}`,
+    { method: "GET" },
+    true
+  );
+
+  return normalizarProducto(data, Number(id) ? Number(id) - 1 : 0);
+}
+
+export async function procesarCompra(payload: PayloadCompra | ItemCompraRequest[]) {
+  const items = Array.isArray(payload) ? payload : payload.items;
+  const totalCalculado = Array.isArray(payload)
+    ? items.reduce(
+        (acc, item) => acc + (item.precioUnitario ?? 0) * item.cantidad,
+        0
+      )
+    : payload.total ??
+      items.reduce(
+        (acc, item) => acc + (item.precioUnitario ?? 0) * item.cantidad,
+        0
+      );
+
+  if (!items || items.length === 0) {
+    throw new Error("El carrito está vacío.");
+  }
+
+  const metodoRaw = Array.isArray(payload)
+    ? "Webpay"
+    : (payload.metodoPago ?? "Webpay");
+
+  const metodoNormalizado =
+    metodoRaw === "TARJETA"
+      ? "Webpay"
+      : metodoRaw === "TRANSFERENCIA"
+      ? "Transferencia"
+      : metodoRaw === "EFECTIVO"
+      ? "Efectivo"
+      : metodoRaw;
+
+  const pedidoId = Array.isArray(payload) ? 1 : (payload.pedidoId ?? 1);
+  const montoTotal = Number(totalCalculado) || 0;
+  const montoPagado = Array.isArray(payload)
+    ? montoTotal
+    : (payload.montoPagado ?? montoTotal);
+
+  const bodyPago = {
+    pedidoId,
+    montoTotal,
+    montoPagado,
+    metodoPago: metodoNormalizado,
+    fechaPago: new Date().toISOString().slice(0, 10),
+    estadoPago: "PENDIENTE",
+  };
+
+  return apiFetch<Record<string, unknown>>(
+    "/api/v1/pagos",
+    {
+      method: "POST",
+      body: JSON.stringify(bodyPago),
+    },
+    true
+  );
 }

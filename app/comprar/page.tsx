@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { calcularTotalCarrito, type ItemCarrito } from "@/lib/carrito-utils";
 import { procesarCompra } from "@/lib/servicios-api";
-import { obtenerSesionActual} from "@/lib/api-client";
+import { obtenerSesionActual } from "@/lib/api-client";
 
 export default function ComprarPage() {
   const router = useRouter();
@@ -16,16 +16,6 @@ export default function ComprarPage() {
   const [procesando, setProcesando] = useState(false);
 
   useEffect(() => {
-    try {
-      const guardado: ItemCarrito[] = JSON.parse(
-        localStorage.getItem("cart") || "[]"
-      );
-      setItems(guardado);
-    } catch {
-      setItems([]);
-    }
-
-    useEffect(() => {
     const sesion = obtenerSesionActual();
     if (!sesion.autenticado) {
       router.push("/iniciar-sesion");
@@ -41,7 +31,6 @@ export default function ComprarPage() {
       setItems([]);
     }
   }, [router]);
-  }, []);
 
   const total = calcularTotalCarrito(items);
 
@@ -82,11 +71,17 @@ export default function ComprarPage() {
   };
 
   return (
-    <div style={{ backgroundColor: "#fff5f8", minHeight: "100vh" }}>
+    <div style={{ backgroundColor: "#fff5f8", minHeight: "100%" }}>
       <div className="container py-5" style={{ maxWidth: "680px" }}>
         <div
-          className="card p-4 shadow-sm border-0"
-          style={{ borderRadius: "15px" }}
+          className="card p-4 card-producto"
+          style={{
+            backgroundColor: "#ffffff",
+            border: "1px solid #f8d7da",
+            boxShadow: "0 4px 12px rgba(214, 51, 132, 0.08)",
+            borderRadius: "15px",
+            cursor: "default",
+          }}
         >
           <h2 className="fw-bold mb-4" style={{ color: "#b02a65" }}>
             Finalizar Compra
